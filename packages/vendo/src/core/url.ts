@@ -18,7 +18,12 @@ const RELATIVE_BASE_ORIGIN = "http://vendo.invalid";
 /** Whether `path` is `prefix` itself or lives under it, on a SEGMENT boundary —
  *  `/maple/api` is under `/maple`, `/maplesyrup` is not. `""` holds everything. */
 function underPathPrefix(prefix: string, path: string): boolean {
-  return prefix === "" || path === prefix || path.startsWith(`${prefix}/`);
+  if (prefix === "") return true;
+  // Only the pathname decides: a `?query` or `#fragment` right after the prefix
+  // is still "under" it, and one further along never is.
+  const sep = path.search(/[?#]/);
+  const pathname = sep === -1 ? path : path.slice(0, sep);
+  return pathname === prefix || pathname.startsWith(`${prefix}/`);
 }
 
 /** The public spelling of a path: prefixed exactly once. A path that already
@@ -32,7 +37,7 @@ export function withPathPrefix(prefix: string, path: string): string {
 export function stripPathPrefix(prefix: string, path: string): string {
   if (prefix === "" || !underPathPrefix(prefix, path)) return path;
   const stripped = path.slice(prefix.length);
-  return stripped === "" ? "/" : stripped;
+  return stripped === "" || stripped[0] === "?" || stripped[0] === "#" ? `/${stripped}` : stripped;
 }
 
 function normalizeMount(mount: string): string {

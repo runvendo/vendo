@@ -22,6 +22,16 @@ describe("withPathPrefix", () => {
   it("does not treat a look-alike segment as prefixed", () => {
     expect(withPathPrefix("/maple", "/maplesyrup/api")).toBe("/maple/maplesyrup/api");
   });
+
+  it("recognizes the prefix when a query or fragment follows it", () => {
+    expect(withPathPrefix("/maple", "/maple?x=1")).toBe("/maple?x=1");
+    expect(withPathPrefix("/maple", "/maple#top")).toBe("/maple#top");
+    expect(withPathPrefix("/maple", "/maple?x=1#top")).toBe("/maple?x=1#top");
+  });
+
+  it("keeps the segment boundary when a query follows a look-alike", () => {
+    expect(withPathPrefix("/maple", "/maplesyrup?x=1")).toBe("/maple/maplesyrup?x=1");
+  });
 });
 
 describe("stripPathPrefix", () => {
@@ -29,6 +39,10 @@ describe("stripPathPrefix", () => {
     ["/maple", "/maple/api", "/api"],
     ["/maple", "/maple", "/"],
     ["/maple", "/other", "/other"],
+    ["/maple", "/maple?x=1", "/?x=1"],
+    ["/maple", "/maple#top", "/#top"],
+    ["/maple", "/maple/api?x=1", "/api?x=1"],
+    ["/maple", "/maplesyrup?x=1", "/maplesyrup?x=1"],
     ["", "/api", "/api"],
   ])("prefix %j off %j → %j", (prefix, path, expected) => {
     expect(stripPathPrefix(prefix, path)).toBe(expected);
@@ -65,6 +79,11 @@ describe("joinUrl", () => {
   it("refuses to double a prefix the path already carries", () => {
     expect(joinUrl("https://site.com/maple", "/maple/api/transfers").href)
       .toBe("https://site.com/maple/api/transfers");
+  });
+
+  it("refuses to double a prefix that a query or fragment follows", () => {
+    expect(joinUrl("https://site.com/maple", "/maple?x=1").href).toBe("https://site.com/maple?x=1");
+    expect(joinUrl("https://site.com/maple", "/maple#top").href).toBe("https://site.com/maple#top");
   });
 
   it("passes an absolute pathOrUrl through untouched (login on another domain)", () => {
